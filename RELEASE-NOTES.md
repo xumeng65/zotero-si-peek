@@ -1,5 +1,9 @@
 # v1.0.10.4 — SI Peek preview
 
+**SI Peek 的新增功能使用 ChatGPT 开发，并通过 ChatGPT 发布到 GitHub。** 原版 PDF Figure 由 Polygon 开发。
+
+The SI Peek enhancements were developed and published on GitHub using ChatGPT. The original PDF Figure plugin was created by Polygon.
+
 本版为非官方衍生版本，基于 PDF Figure 1.0.9。
 
 - 点击正文 SI 图号，直接在阅读器预览附件图表。
