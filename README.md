@@ -1,5 +1,9 @@
 # Zotero SI Peek
 
+**SI Peek 的新增功能使用 ChatGPT 开发，并通过 ChatGPT 发布到 GitHub。** 原版 PDF Figure 由 Polygon 开发。
+
+The SI Peek enhancements were developed and published on GitHub using ChatGPT. The original PDF Figure plugin was created by Polygon.
+
 Zotero 正文补充信息（Supporting Information, SI）图表快捷预览插件。
 
 An unofficial enhancement of [PDF Figure](https://github.com/MuiseDestiny/zotero-figure) by Polygon. Based on upstream [v1.0.9](https://github.com/MuiseDestiny/zotero-figure/releases/tag/v1.0.9) (release commit `fbe5841`), not affiliated with or endorsed by the original author.
