@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+*.xpi
+*.docx
+fixture-test-generated.js
+patched-bundle.js
+dist/
