@@ -1,6 +1,6 @@
   // Supplementary context is sourced from the original document, never inferred.
   // Word: bounded consecutive text blocks following a numbered caption.
-  // PDF: lazy-render original region between the figure and page bottom.
+  // PDF: lazy-render original region up to the next known figure/table.
   function siDocxContinuation(blocks,captionIndex,picked,ref){
     const associated=new Set(picked);
     const paragraphs=[];
@@ -19,22 +19,44 @@
     }
     return {paragraphs,truncated};
   }
-  function siPdfTailRect(viewBox, rect) {
+  function siPdfTailRect(viewBox, rect, siblings=[],current={},chars=[]) {
     if(!viewBox || !rect || viewBox.length!==4 || rect.length!==4 || ![...viewBox,...rect].every(Number.isFinite))return null;
     const [left,bottom,right,top]=viewBox;
     const figureBottom=Math.max(bottom,Math.min(top,Math.min(rect[1],rect[3])));
-    // PDF's canonical coordinates increase upward. The region below the crop
-    // is from the PDF lower page boundary up to the figure's lower edge.
-    if(right-left<2 || figureBottom-bottom<4)return null;
-    return [left,bottom,right,figureBottom];
+    // PDF coordinates increase upward. Look beyond the filtered search hits.
+    let stop=bottom, start=figureBottom;
+    for(const other of siblings){
+      const r=other.rect;
+      if(other===current||other.pageIndex!==current.pageIndex||
+        !["figure","table"].includes(other.kind)||r?.length!==4||!r.every(Number.isFinite))continue;
+      const upper=Math.max(r[1],r[3]);
+      if(upper<=figureBottom && upper>stop)stop=Math.min(figureBottom,upper+2);
+    }
+    // Omit an already displayed caption only if its complete text matches
+    // the first text below this crop. Preserve any uncertain extra content.
+    const clean=s=>String(s||"").normalize("NFKC").replace(/\s/g,"");
+    const caption=clean(current.detectedComment||current.comment);
+    if(caption.length>=8 && Array.isArray(chars)){
+      let prefix="",low=start;
+      for(const ch of chars){
+        const r=ch.rect;
+        if(!r||!(r[1]>=stop && r[3]<=figureBottom+1))continue;
+        prefix+=clean(ch.c);
+        if(!caption.startsWith(prefix))break;
+        low=Math.min(low,r[1]);
+        if(prefix===caption){start=low;break;}
+      }
+    }
+    if(right-left<2 || start-stop<4)return null;
+    return [left,stop,right,start];
   }
-  async function siPdfTail(analyzer,item,result,signal){
+  async function siPdfTail(analyzer,item,result,signal,siblings){
     const releaseDocument=await analyzer.openPdfDocuments.acquire(signal);
     let pdf,releaseRender;
     try{
       pdf=await analyzer.pdfEngine.open(item,signal);
       const page=await pdf.getPageData(result.pageIndex,signal);
-      const rect=siPdfTailRect(page.viewBox,result.rect);
+      const rect=siPdfTailRect(page.viewBox,result.rect,siblings,result,page.chars);
       if(!rect)return null;
       releaseRender=await analyzer.pdfRenders.acquire(signal);
       const rendered=await pdf.renderRegions(result.pageIndex,[rect],signal);

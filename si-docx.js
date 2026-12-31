@@ -177,8 +177,8 @@
     const ext=part.split(".").pop().toLowerCase();
     const mime=({png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",webp:"image/webp",bmp:"image/bmp",avif:"image/avif"})[ext];
     if(/^(tif|tiff)$/.test(ext)){
-      if(!Zotero.isMac)throw new Error("TIFF 预览目前仅支持 macOS");
       const bytes=siDocxZip(path,zip=>siDocxBytes(zip,part));
+      if(!Zotero.isMac) return siTiffPreview(bytes);
       const dir=await IOUtils.createUniqueDirectory(PathUtils.tempDir,"si-peek-tiff");
       try{
         const input=PathUtils.join(dir,"original.tiff"),output=PathUtils.join(dir,"preview.png");

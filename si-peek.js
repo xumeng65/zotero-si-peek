@@ -48,6 +48,10 @@
       return ref.supplemental === label.supplemental;
     }));
   }
+  function siReferenceOrder(entries,refs){
+    return entries.map(entry=>({entry,index:refs.findIndex(ref=>siMatch(entry,[ref]))}))
+      .filter(x=>x.index>=0).sort((a,b)=>a.index-b.index).map(x=>x.entry);
+  }
   var siPeekSessions = new Map();
   var siPeekToolbar = new Map();
   var siPeekHandlers = [];
@@ -206,14 +210,14 @@
       for (const item of items) {
         try {
           const list=siIsDocx(item) ? await siLoadDocx(item) : await resultStore.list(item);
-          groups.push(...list.filter(r=>r.kind==="figure" || r.kind==="table").map(result=>({item,result})));
+          groups.push(...list.filter(r=>r.kind==="figure" || r.kind==="table").map(result=>({item,result,siblings:list})));
         } catch(error) { errors.push(item.getDisplayTitle()+": "+String(error.message||error)); Zotero.logError(error); }
       }
       readErrors=errors;
       return groups;
     }
     function readIssue() { return readErrors.length ? "\n附件读取失败："+readErrors.join("\n") : ""; }
-    function addContext(card,item,result,token){
+    function addContext(card,item,result,token,siblings){
       const word=result.format==="docx";
       const ctx=result.continuation?.paragraphs||[];
       const wrap=make("div",null,"border-top:1px solid #e6e1eb;padding-top:9px;margin-top:9px;");
@@ -221,7 +225,7 @@
       const name=make("span","图后内容","white-space:nowrap;font-weight:600;");
       const slider=make("input",null,"flex:1;min-width:70px;accent-color:#7661a8;cursor:pointer;");
       slider.type="range";slider.min="0";slider.max=String(word?Math.max(ctx.length,1):100);slider.step=String(word?1:5);slider.value="0";
-      slider.setAttribute("aria-label",word?"显示图注后的额外说明段落":"展开原 PDF 图表下方区域");
+      slider.setAttribute("aria-label",word?"显示图注后的额外说明段落":"展开图后内容，最多到同页下一张已识别图表");
       const value=make("span",word?(ctx.length?"0 / "+ctx.length+" 段":"无后续段落"):"0%","flex:0 0 auto;white-space:nowrap;");
       const extra=make("div",null,"white-space:pre-wrap;overflow-wrap:anywhere;margin-top:7px;color:#25232b;");
       extra.style.display="none";
@@ -256,12 +260,12 @@
         const ctrl=new doc.defaultView.AbortController();
         contextControllers.add(ctrl);
         extra.textContent="正在加载原 PDF 图下区域…";
-        loading=siPdfTail(layoutAnalyzer,item,result,ctrl.signal);
+        loading=siPdfTail(layoutAnalyzer,item,result,ctrl.signal,siblings);
         try{
           const data=await loading;
           if(closed||token!==generation||ctrl.signal.aborted)return;
           extra.replaceChildren();
-          if(!data){value.textContent="本页无剩余区域";slider.disabled=true;extra.style.display="none";failed=true;return;}
+          if(!data){value.textContent="无更多说明";slider.disabled=true;extra.style.display="none";failed=true;return;}
           loaded=data;
           clip=make("div",null,"overflow:hidden;width:100%;");
           img=make("img",null,"display:block;width:100%;height:auto;background:white;");
@@ -282,11 +286,12 @@
         const {item,result}=entry;
         const card=make("div",null,"border:1px solid #ddd6e8;border-radius:8px;padding:10px;margin:0 0 10px;background:#fff;");
         const isWord=result.format==="docx";
-        const label=make("strong",item.getDisplayTitle()+(isWord?" · Word":(" · p. "+(result.pageLabel || result.pageIndex+1))),"display:block;margin-bottom:6px;overflow-wrap:anywhere;");
+        const ref=siRefs(result.comment,true)[0]||siRefs(result.tag,true)[0];
+        const label=make("strong",(ref?ref.label+" · ":"")+item.getDisplayTitle()+(isWord?" · Word":(" · p. "+(result.pageLabel || result.pageIndex+1))),"display:block;margin-bottom:6px;overflow-wrap:anywhere;");
         const info=make("div",result.comment || "(未检测到图注)","white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 10px;");
         const source=button(isWord?"打开 Word 附件":"打开原图所在页",()=>isWord?Zotero.getActiveZoteroPane().viewAttachment(item.id):Zotero.Reader.open(item.id,{position:{pageIndex:result.pageIndex,rects:[result.rect]}},{openInBackground:false}));
         const visual=make("div",null,"overflow:auto;max-width:100%;");
-        card.append(label,visual,info); addContext(card,item,result,token); card.append(source); results.append(card);
+        card.append(label,visual,info); addContext(card,item,result,token,entry.siblings); card.append(source); results.append(card);
         if(isWord && result.kind==="table" && result.rows?.length) {
           const table=make("table",null,"border-collapse:collapse;max-width:100%;font:12px/1.45 system-ui;color:#222;");
           const body=make("tbody");
@@ -345,7 +350,7 @@
       status.textContent="正在查找同条目 PDF / Word 附件…";
       const items=await attachments();
       if (closed || token!==generation) return;
-      let found=(await loadEntries(items)).filter(entry=>siMatch(entry,refs));
+      let found=siReferenceOrder(await loadEntries(items),refs);
       if (closed || token!==generation) return;
       // Direct SI clicks automatically analyze a sibling PDF on the first cache miss.
       // Word files are already read on lookup; never unnecessarily parse the main PDF.
@@ -379,7 +384,7 @@
             }
           }
           if (closed || token!==generation) return;
-          found=(await loadEntries(items)).filter(entry=>siMatch(entry,refs));
+          found=siReferenceOrder(await loadEntries(items),refs);
           if (closed || token!==generation) return;
           status.textContent=(signal.aborted?"已取消。":"")+"找到 "+found.length+" 张匹配图表。"+(!found.length?" 图注可能未被正确识别，可浏览已识别图表。":"")+(errors.length?"\n解析失败："+errors.join("\n"):"")+readIssue();
         } finally { controller=null; if (!closed) setBusy(false); }
