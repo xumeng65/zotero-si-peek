@@ -1,4 +1,4 @@
-name: Build SI Peek 1.0.10.4
+name: Build SI Peek 1.0.10.5
 on:
   workflow_dispatch:
   push:
@@ -23,14 +23,21 @@ jobs:
           set -eu
           gh release download v1.0.9 --repo MuiseDestiny/zotero-figure --pattern '*.xpi' --output upstream.xpi
           echo '14a1f9b2bc6ac9aae6038b3707b3c51fdea08e757ce91f2160fd26cce68f58f9  upstream.xpi' | sha256sum -c -
-          python3 build.py upstream.xpi PDF-Figure-SI-Peek-1.0.10.4.xpi
+          python3 build.py upstream.xpi PDF-Figure-SI-Peek-1.0.10.5.xpi
+          python3 - <<'PY'
+          import hashlib,zipfile
+          with zipfile.ZipFile("PDF-Figure-SI-Peek-1.0.10.5.xpi") as z:
+              digest = hashlib.sha256(b''.join(n.encode()+b'\0'+hashlib.sha256(z.read(n)).digest() for n in sorted(z.namelist()))).hexdigest()
+              if digest != "9b73d0acf1651e38f388daacadfdd1a53f8b263a109e7693a65ca97cef710112":
+                  raise SystemExit("XPI contents differ from tested build")
+          PY
           node --check patched-bundle.js
           python3 test-docx-fixture.py
-          (echo 'globalThis.print = console.log;'; for f in si-peek.js si-docx.js si-click.js si-context.js test.js test-docx.js test-click.js test-context.js fixture-test-generated.js; do cat "$f"; echo; done) > "$RUNNER_TEMP/tests.cjs"
+          (echo 'globalThis.print = console.log;'; for f in si-peek.js si-docx.js si-click.js si-context.js si-capture.js test.js test-docx.js test-click.js test-context.js test-capture.js fixture-test-generated.js; do cat "$f"; echo; done) > "$RUNNER_TEMP/tests.cjs"
           node "$RUNNER_TEMP/tests.cjs"
-          sha256sum PDF-Figure-SI-Peek-1.0.10.4.xpi > SHA256SUMS
+          sha256sum PDF-Figure-SI-Peek-1.0.10.5.xpi > SHA256SUMS
       - name: Publish preview
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.0.10.4 PDF-Figure-SI-Peek-1.0.10.4.xpi SHA256SUMS --prerelease --target "$GITHUB_SHA" --title 'SI Peek 1.0.10.4' --notes-file RELEASE-NOTES.md
+          gh release create v1.0.10.5 PDF-Figure-SI-Peek-1.0.10.5.xpi SHA256SUMS --prerelease --target "$GITHUB_SHA" --title 'SI Peek 1.0.10.5' --notes-file RELEASE-NOTES.md

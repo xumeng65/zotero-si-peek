@@ -7,6 +7,7 @@ parser.add_argument('original',type=Path)
 parser.add_argument('output',type=Path)
 args=parser.parse_args()
 patch=Path(__file__).with_name('si-peek.js').read_text()+"\n"+Path(__file__).with_name('si-docx.js').read_text()+"\n"+Path(__file__).with_name('si-click.js').read_text()+"\n"+Path(__file__).with_name('si-context.js').read_text()
+patch+="\n"+Path(__file__).with_name('si-capture.js').read_text()
 script='chrome/content/scripts/zoterofigure.js'
 def once(source,old,new):
     assert source.count(old)==1, "Upstream anchor changed: "+old[:80]
@@ -15,7 +16,7 @@ with zipfile.ZipFile(args.original) as original:
     manifest=json.loads(original.read("manifest.json"))
     assert manifest["version"]=="1.0.9", "Only PDF Figure 1.0.9 supported"
     assert manifest["applications"]["zotero"]["id"]=="zoterofigure@polygon.org"
-    manifest["version"]="1.0.10.4"
+    manifest["version"]="1.0.10.5"
     manifest["name"]="PDF Figure + SI Peek"
     manifest["description"]="PDF Figure 1.0.9 with local PDF and DOCX supplementary figure and table preview"
     # Retain same ID/chrome namespace/cache so original functionality is preserved.

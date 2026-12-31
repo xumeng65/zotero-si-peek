@@ -1,0 +1,20 @@
+(()=>{
+  let n=0;
+  const check=(v,w)=>{if(JSON.stringify(v)!==JSON.stringify(w))throw Error(JSON.stringify(v));n++;};
+  const box={left:10,top:20,width:400,height:400};
+  const crop=(a,b,c,d)=>siShotRect(box,800,400,{x:a,y:b},{x:c,y:d});
+  check(crop(10,20,410,420),[0,0,800,400]);
+  check(crop(110,170,310,270),[200,100,400,200]);
+  check(crop(310,270,110,170),[200,100,400,200]);
+  check(crop(20,20,400,50),null);
+  check(crop(20,160,20,160),null);
+  check(crop(-100,-100,800,800),[0,0,800,400]);
+  check(siShotRect(box,400,800,{x:110,y:20},{x:310,y:420}),[0,0,400,800]);
+  check(siShotPosition({}, {x:123,y:100,pageIndex:5}),{pageIndex:5,rects:[[97,90,117,110]]});
+  const a={id:"ABCD5678",position:{pageIndex:5,rects:[[97,90,117,110]]},comment:"SEM"};
+  const d=siShotDrag(a,42,"data:image/png;base64,AA",800,400);
+  check(d.position.rects[0],[97,90,397,240]);
+  check([d.type,d.comment,d.attachmentItemID,d.id],["image","SEM",42,a.id]);
+  check(a.position.rects[0],[97,90,117,110]);
+  print(n+" screenshot tests passed");
+})();

@@ -56,7 +56,8 @@
     let spans=siClickPageCache.get(chars);
     if(!spans){spans=siClickSpans(chars);siClickPageCache.set(chars,spans);}
     const [x,y]=pos.rects[0];
-    return siClickHit(spans,x,y);
+    const hit=siClickHit(spans,x,y);
+    return hit ? {...hit,spot:{pageIndex:pos.pageIndex,x,y}} : null;
   }
   function siClickAnchor(view,event,outerDoc) {
     try {
@@ -96,7 +97,7 @@
           view._render?.();
           e.preventDefault();e.stopImmediatePropagation();
           consumeClickUntil=Date.now()+250;
-          siPeekOpen(reader,doc,hit.text,siClickAnchor(view,e,doc));
+          siPeekOpen(reader,doc,hit.text,siClickAnchor(view,e,doc),hit.spot);
         }catch(error){Zotero.logError(error);}
       };
       const click=e=>{
@@ -107,7 +108,7 @@
           const hit=siClickAt(view,e,reader);
           if(!hit)return;
           e.preventDefault();e.stopImmediatePropagation();
-          siPeekOpen(reader,doc,hit.text,siClickAnchor(view,e,doc));
+          siPeekOpen(reader,doc,hit.text,siClickAnchor(view,e,doc),hit.spot);
         }catch(error){Zotero.logError(error);}
       };
       const key=e=>{if(e.key==="Escape" && siPeekSessions.get(reader)?.anchored){e.preventDefault();e.stopPropagation();siPeekSessions.get(reader).close();}};

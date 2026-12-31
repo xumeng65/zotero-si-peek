@@ -17,6 +17,16 @@ An unofficial enhancement of [PDF Figure](https://github.com/MuiseDestiny/zotero
 
 Click SI figure/table references in the PDF reader to preview matching figures, captions and tables from locally available DOCX or PDF sibling attachments. A slider optionally reveals extra text after the caption or the PDF area below the crop.
 
+## 截图与笔记 / Screenshots and notes
+
+1. 点击正文的 SI 图号，在预览图上方点「框选截图」，拖动选择区域。
+2. 点「复制截图」可直接粘贴到其他应用。点「保存到正文左栏」可在正文引用附近创建带有 SI Peek 标签的便签批注。
+3. 打开右侧笔记，将左栏缩略图拖到笔记编辑区，或点「插入当前笔记」。截图与引注会插入当前光标处。引注页码指向正文引用页。
+
+左栏缩略图依赖本机 Zotero 数据目录下的 `si-peek-shots` 文件夹和 SI Peek 标签。PNG 不随批注同步，删除批注后可能仍保留在本机。插入笔记的图片由 Zotero 管理。框选针对预览图片，暂不支持 Word 原生表格和图后文字。
+
+Select a region in a preview image to copy it or save it as a note annotation in the main PDF. Drag the sidebar thumbnail into the open note or use the insert button. Sidebar PNG files are local to this device. The citation points to the page in the main article.
+
 ## 安装
 
 1. 从 [Releases](https://github.com/xumeng65/zotero-si-peek/releases) 下载对应的 `.xpi`。
@@ -28,7 +38,7 @@ Click SI figure/table references in the PDF reader to preview matching figures, 
 ## 兼容性与限制
 
 - 上游清单声明 Zotero 9.0–11.*；本地 1.0.10.3 的 DOCX TIFF 和蓝色 SI 图号预览在 macOS Zotero 10.0.11 实测通过。
-- 1.0.10.4 的新增滑块通过逻辑与模拟测试，尚未独立完成跨平台实际阅读器验证。
+- 1.0.10.5 通过 75 项逻辑与模拟测试。已在 macOS 的 Zotero 10.0.11 实测 Word SI 框选、复制、左栏显示、重开恢复和插入笔记。PDF SI 截图及其他平台尚未实机验证。
 - Word 按编号图注和相邻图片、表格匹配。在不规则排版、浮动图片、非标准图注中可能匹配失败；不支持旧版 .doc、外链图片及所有复杂 Word 对象。
 - macOS 内嵌 TIFF 转换使用系统 sips；其他系统的 TIFF 支持尚未验证。
 - Word 图后说明按段落展开，遇到下一图表/图注即停止（最多 30 段）；不保证保留原始复杂排版。PDF 滑块仅支持当前页下方区域，可能包含其他正文。
@@ -41,15 +51,15 @@ Click SI figure/table references in the PDF reader to preview matching figures, 
 将官方 1.0.9 XPI 下载到本地，并执行（Python 3）：
 
 ```sh
-python3 build.py /path/to/original-1.0.9.xpi ./PDF-Figure-SI-Peek-1.0.10.4.xpi
+python3 build.py /path/to/original-1.0.9.xpi ./PDF-Figure-SI-Peek-1.0.10.5.xpi
 ```
 
-构建脚本针对原版 1.0.9 的 JS bundle 进行确定性代码插入，并核验版本、插件 ID、插入锚点与 ZIP 完整性。源代码文件：`si-peek.js`、`si-docx.js`、`si-click.js`、`si-context.js`。运行测试（macOS JavaScriptCore）：
+构建脚本针对原版 1.0.9 的 JS bundle 进行确定性代码插入，并核验版本、插件 ID、插入锚点与 ZIP 完整性。源代码文件：`si-peek.js`、`si-docx.js`、`si-click.js`、`si-context.js`、`si-capture.js`。运行测试（macOS JavaScriptCore）：
 
 ```sh
 python3 test-docx-fixture.py
 JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc
-"$JSC" si-peek.js si-docx.js si-click.js si-context.js test.js test-docx.js test-click.js test-context.js fixture-test-generated.js
+"$JSC" si-peek.js si-docx.js si-click.js si-context.js si-capture.js test.js test-docx.js test-click.js test-context.js test-capture.js fixture-test-generated.js
 ```
 
 ## 致谢与许可证 / Credits and license

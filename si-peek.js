@@ -69,6 +69,7 @@
       b.addEventListener("click", e => { e.stopPropagation(); siPeekOpen(reader, doc, selected); });
       append(b);
     });
+    add("renderSidebarAnnotationHeader",siCaptureSidebar);
     add("renderToolbar", ({reader, doc}) => siPeekAddToolbar(reader, doc));
     // Existing readers may have rendered their toolbar before the extension started.
     const win = Zotero.getMainWindow();
@@ -119,6 +120,7 @@
   }
   function siPeekStop() {
     siClickStop();
+    siCaptureCleanup();
     siDocxCache.clear();
     for (const [type, handler] of siPeekHandlers) Zotero.Reader.unregisterEventListener(type, handler);
     siPeekHandlers.length = 0;
@@ -126,7 +128,7 @@
     for (const button of [...siPeekToolbar.values()]) button.siCleanup?.();
     siPeekToolbar.clear();
   }
-  function siPeekOpen(reader, doc, initial, anchor = null) {
+  function siPeekOpen(reader, doc, initial, anchor = null, spot = null) {
     siPeekSessions.get(reader)?.close();
     const {resultStore, layoutAnalyzer} = ensureServices();
     const make = (tag, text, style) => {
@@ -316,6 +318,7 @@
               img.style.maxWidth=expanded?"100%":"none";
             });
             img.title="点击切换原始大小";
+            siCaptureControls({reader,doc,visual,img,item,result,spot,make,button,status});
           } catch(error) {
             img.replaceWith(make("p",isWord?String(error.message||error):"图片缓存不存在，请重新解析附件。"));
             Zotero.logError(error);
